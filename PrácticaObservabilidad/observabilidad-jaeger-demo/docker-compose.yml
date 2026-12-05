@@ -1,0 +1,33 @@
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: jaeger-observabilidad
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"  # Interfaz web de Jaeger
+      - "14317:4317"   # Receptor OTLP gRPC (puerto alternativo del host)
+
+  servicio-inventario:
+    build: ./servicio_inventario
+    container_name: servicio-inventario
+    environment:
+      - OTEL_SERVICE_NAME=servicio-inventario
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
+    ports:
+      - "8001:8001"
+    depends_on:
+      - jaeger
+
+  servicio-pedidos:
+    build: ./servicio_pedidos
+    container_name: servicio-pedidos
+    environment:
+      - OTEL_SERVICE_NAME=servicio-pedidos
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
+      - INVENTARIO_URL=http://servicio-inventario:8001
+    ports:
+      - "8000:8000"
+    depends_on:
+      - jaeger
+      - servicio-inventario
